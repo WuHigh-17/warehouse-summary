@@ -91,4 +91,4 @@ Built JARs are placed in `build/libs/`.
 
 ## License
 
-Licensed under **LGPL-3.0-only**.
+Licensed under [**LGPL-3.0-only**](LICENSE).
