@@ -1,5 +1,6 @@
 package com.warehousesummary.event;
 
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -17,6 +18,7 @@ import fi.dy.masa.malilib.hotkeys.IKeybindManager;
 import fi.dy.masa.malilib.hotkeys.IKeybindProvider;
 import fi.dy.masa.malilib.hotkeys.IKeyboardInputHandler;
 import fi.dy.masa.malilib.hotkeys.IMouseInputHandler;
+import fi.dy.masa.malilib.util.EntityUtils;
 import fi.dy.masa.malilib.util.GuiUtils;
 
 import com.warehousesummary.Reference;
@@ -116,17 +118,37 @@ public class InputHandler implements IKeybindProvider, IKeyboardInputHandler, IM
             Hotkeys.SELECTION_NUDGE_MODIFIER.getKeybind().isKeybindHeld())
         {
             int amount = dWheel > 0.0 ? 1 : -1;
-            Direction lookDir = getClosestLookingDirection(mc.player);
+            Direction lookDir = getClosestCameraLookingDirection(mc);
             return WarehouseDataManager.getInstance().nudgeSelectedCorner(lookDir, amount);
         }
 
         return false;
     }
 
-    private static Direction getClosestLookingDirection(Entity entity)
+    private static Direction getClosestCameraLookingDirection(Minecraft mc)
     {
-        float pitch = entity.getXRot();
+        if (mc.gameRenderer != null)
+        {
+            Camera camera = mc.gameRenderer.mainCamera();
 
+            if (camera != null && camera.isInitialized())
+            {
+                return getDirectionFromAngles(camera.xRot(), camera.yRot());
+            }
+        }
+
+        Entity cameraEntity = EntityUtils.getCameraEntity();
+
+        if (cameraEntity != null)
+        {
+            return getDirectionFromAngles(cameraEntity.getXRot(), cameraEntity.getYRot());
+        }
+
+        return Direction.NORTH;
+    }
+
+    private static Direction getDirectionFromAngles(float pitch, float yaw)
+    {
         if (pitch > 45.0f)
         {
             return Direction.DOWN;
@@ -136,7 +158,7 @@ public class InputHandler implements IKeybindProvider, IKeyboardInputHandler, IM
             return Direction.UP;
         }
 
-        return entity.getDirection();
+        return Direction.fromYRot(yaw);
     }
 
     private boolean tryHandleToolSelection(Minecraft mc, boolean isCorner1)
