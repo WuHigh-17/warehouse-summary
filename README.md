@@ -40,11 +40,13 @@ Designed with the native **Masa-suite (Tweakeroo / Litematica)** UI and interact
 
 ## Requirements
 
-- **Minecraft**: Java Edition `26.3`
-- **Java**: JDK `25`
-- **Mod Loader**: Fabric Loader `>= 0.19.5`
-- **Required Dependency**: [MaLiLib](https://github.com/sakura-ryoko/malilib) `>= 0.30.3` (`< 0.31.0`)
-- **Optional**: ModMenu `21.0.0+`
+- **Minecraft**: Java Edition (see Releases or the corresponding branch for supported game versions)
+- **Mod Loader**: Fabric Loader
+- **Required Dependency**: [MaLiLib](https://github.com/sakura-ryoko/malilib) (matching your Minecraft version)
+- **Optional**: ModMenu (adds a config entry in the mod list)
+- **Java**: Matches the Java runtime required by your target Minecraft version
+
+> **Current Branch Note**: This branch currently targets Minecraft `26.3` (JDK `25`). Refer to [`gradle.properties`](gradle.properties) and [`fabric.mod.json`](src/main/resources/fabric.mod.json) for exact dependency version ranges; support for additional Minecraft versions may be provided via separate branches or Releases.
 
 ---
 
@@ -76,7 +78,7 @@ Designed with the native **Masa-suite (Tweakeroo / Litematica)** UI and interact
 ## Building from Source
 
 ```powershell
-# Windows PowerShell (Java 25 required)
+# Windows PowerShell (use the JDK version matching your target branch)
 .\gradlew.bat build --no-daemon --console=plain
 ```
 

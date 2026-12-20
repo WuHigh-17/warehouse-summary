@@ -40,11 +40,13 @@
 
 ## 环境要求
 
-- **Minecraft**：Java 版 `26.3`
-- **Java**：JDK `25`
-- **加载器**：Fabric Loader `>= 0.19.5`
-- **必需前置**：[MaLiLib](https://github.com/sakura-ryoko/malilib) `>= 0.30.3`（`< 0.31.0`）
-- **可选兼容**：ModMenu `21.0.0+`
+- **游戏版本**：Minecraft Java 版（具体支持的版本请以对应 Release 或分支为准）
+- **加载器**：Fabric Loader
+- **必需前置**：[MaLiLib](https://github.com/sakura-ryoko/malilib)（需安装与对应游戏版本匹配的版本）
+- **可选兼容**：ModMenu（用于在模组列表中提供配置入口）
+- **Java**：遵循所选 Minecraft 版本对应的 Java 运行环境要求
+
+> **当前分支说明**：当前分支面向 Minecraft `26.3`（JDK `25`）开发，具体依赖版本范围见 [`gradle.properties`](gradle.properties) 与 [`fabric.mod.json`](src/main/resources/fabric.mod.json)；后续可能会按分支或 Release 适配其他游戏版本。
 
 ---
 
@@ -76,7 +78,7 @@
 ## 本地编译构建
 
 ```powershell
-# Windows PowerShell（需 JDK 25）
+# Windows PowerShell（请使用当前分支对应版本的 JDK）
 .\gradlew.bat build --no-daemon --console=plain
 ```
 
