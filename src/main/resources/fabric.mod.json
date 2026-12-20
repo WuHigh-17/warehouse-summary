@@ -1,0 +1,27 @@
+{
+    "schemaVersion": 1,
+    "id": "warehouse_summary",
+    "name": "Warehouse Summary",
+    "version": "${mod_version}",
+    "description": "Client-side warehouse container inventory tracker and summary list powered by MaLiLib.",
+    "authors": [
+        "wuhai"
+    ],
+    "license": "LGPL-3.0-only",
+    "environment": "client",
+    "entrypoints": {
+        "main": [
+            "com.warehousesummary.WarehouseSummary"
+        ],
+        "modmenu": [
+            "com.warehousesummary.compat.modmenu.ModMenuImpl"
+        ]
+    },
+    "mixins": [
+        "mixins.warehouse_summary.json"
+    ],
+    "depends": {
+        "minecraft": ">=26.3 <26.4",
+        "malilib": ">=0.30.3- <0.31.0-"
+    }
+}

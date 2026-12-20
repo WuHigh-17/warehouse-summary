@@ -1,0 +1,32 @@
+# Gradle & Build outputs
+.gradle/
+build/
+bin/
+out/
+libs/
+build.number
+
+# Minecraft run directory & logs
+run/
+logs/
+crash-reports/
+*.log
+
+# IDEs (IntelliJ IDEA, Eclipse, VS Code)
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+eclipse/
+
+# Local / OS / Agent files
+AGENT.md
+local.properties
+.DS_Store
+Thumbs.db
+*.swp
+*~

@@ -1,0 +1,14 @@
+{
+    "required": true,
+    "package": "com.warehousesummary.mixin",
+    "compatibilityLevel": "JAVA_25",
+    "minVersion": "0.8",
+    "client": [
+        "MixinMultiPlayerGameMode",
+        "MixinAbstractContainerScreen",
+        "MixinClientPacketListener"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}
