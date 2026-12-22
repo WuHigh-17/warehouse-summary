@@ -15,17 +15,22 @@ Designed with the native **Masa-suite (Tweakeroo / Litematica)** UI and interact
   - Data is stored locally and isolated per server/world and dimension with atomic file writes.
 - **Native MaLiLib / Masa-Suite UX**
   - Standard tabbed config screen (`All`, `Generic`, `Toggles`, `Visuals`, `Colors`, `Hotkeys`, `Summary List`).
-  - Registered to `Registry.CONFIG_SCREEN` and ModMenu — appears directly in the **top-right mod switcher dropdown** of Tweakeroo, Litematica, MiniHUD, etc.
-- **Litematica-Style 3D Selection & Corner Nudging**
+  - Registered to `Registry.CONFIG_SCREEN` and ModMenu (with built-in mod icon) — appears directly in the **top-right mod switcher dropdown** of Tweakeroo, Litematica, MiniHUD, etc.
+- **Litematica-Style 3D Selection & Dimension-Separated Warehouse List**
   - Hold the configurable tool item (default: **Feather** `minecraft:feather`, avoiding conflicts with Litematica's stick): Left-click for Corner 1, Right-click for Corner 2.
   - Hold **`Left Alt` + Mouse Scroll** to nudge the last clicked corner (highlighted in cyan) along your camera's look direction.
-  - Supports multiple named warehouses (create with custom name, rename, cycle, delete).
+  - Dedicated **Warehouse List** screen with a dimension dropdown selector: defaults to **`Auto`** mode (follows your current dimension) and lets you switch to other dimensions to preview stock, search, export, or manage warehouses across dimensions.
 - **Blacklist / Exclusion Sub-Regions**
   - Add multiple named exclusion zones inside any warehouse (rendered as red 3D boxes).
   - Containers inside blacklisted regions are never auto-probed, never recorded on manual open, never highlighted as unscanned, and automatically pruned from cached stock.
-- **Smart Container Tracking & Optional Silent Auto-Probe**
+- **Chat & Clipboard Warehouse Sharing**
+  - Share any warehouse selection and its blacklist regions via a compact `[WS:1|...]` share code from the **Warehouse List** screen: Left-click **prefills the chat box** without auto-sending (easy to prepend `/msg <player>`); `Shift + Click` or codes over 256 characters automatically copy to the clipboard, paired with clipboard/paste **Import**.
+  - Incoming chat messages containing a share code display an interactive **`[Import]`** prompt with hover details; clicking opens a client-side confirmation dialog that automatically routes the warehouse to its target dimension and offers **Overwrite Existing** or **Save as New** on name conflicts.
+- **Smart Container Tracking, Animation Suppression & Singleplayer Enhanced Probe**
   - **Passive Recording**: Automatically snapshots container contents when opened normally, with **Double Chest normalization** (split into two 27-slot block snapshots so opening from either side never double-counts) and recursive **Shulker Box / Bundle** counting.
-  - **Optional Auto-Probe Toggle** *(off by default)*: When enabled, serially and silently probes openable warehouse containers within vanilla reach (`<= 4.5` blocks) without GUI flicker, pausing while sneaking, using items, or inside any screen.
+  - **Optional Auto-Probe Toggle** *(off by default)*:
+    - *Multiplayer*: Serially and silently probes openable warehouse containers within vanilla reach (`<= 4.5` blocks) without GUI flicker, pausing while sneaking, using items, or inside any screen. Includes a **Visuals** option to **suppress container opening animations and mute open/close sounds** for scanned containers.
+    - *Singleplayer (**Enhanced Probe**)*: Periodically reads all loaded openable containers across the active warehouse region directly at a configurable interval in seconds — no walking required (safely skips ungenerated natural loot containers).
   - **Three-Layer Unopenable Filtering**:
     1. Strictly targets GUI-backed `BaseContainerBlockEntity` blocks (automatically ignores Beehives, Chiseled Bookshelves, Shelves, Decorated Pots, Jukeboxes, Lecterns, Campfires, Ender Chests) plus customizable ignored block IDs.
     2. Vanilla physical openability checks (blocked chest tops & shulker box lid clearance).
@@ -59,10 +64,11 @@ Designed with the native **Masa-suite (Tweakeroo / Litematica)** UI and interact
 | Set Corner 1 / Corner 2 | Hold **Feather** (`minecraft:feather`) + Left-Click / Right-Click *(sneak when right-clicking a container)* |
 | Nudge Last Clicked Corner | Hold **Feather** + Hold `Left Alt` + Mouse Scroll |
 | Manage Blacklist Regions | Click **Blacklists** in the Summary screen (or bind `openGuiBlacklistRegions`) |
+| Switch Dimension / Share & Import | Click the top-left **Warehouse** button in the Summary screen to open the Warehouse List |
 
 1. Press `H` and click **New** to create a named warehouse (or simply Left/Right-click two opposite corners with a Feather).
-2. Open containers normally, or toggle **Auto Probe** on and walk through your warehouse aisles to record stock silently.
-3. Press `H` anytime to search item totals, inspect Shulker Box / Stack breakdowns, or click **Locate** to highlight which chests hold a specific item.
+2. Open containers normally, or toggle **Auto Probe** on (walks aisles silently in multiplayer, or scans the full loaded warehouse periodically via **Enhanced Probe** in singleplayer).
+3. Press `H` anytime to search item totals, inspect Shulker Box / Stack breakdowns, click **Locate** to highlight target containers, or open the **Warehouse List** to browse other dimensions and share/import warehouse regions.
 
 ---
 

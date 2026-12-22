@@ -9,6 +9,7 @@ import fi.dy.masa.malilib.interfaces.IWorldLoadListener;
 
 import com.warehousesummary.data.WarehouseDataManager;
 import com.warehousesummary.render.WarehouseOverlayRenderer;
+import com.warehousesummary.share.WarehouseShareManager;
 import com.warehousesummary.tracker.ActiveContainerProber;
 import com.warehousesummary.tracker.ContainerFilter;
 import com.warehousesummary.tracker.ContainerInteractionTracker;
@@ -30,6 +31,7 @@ public class WorldLoadListener implements IWorldLoadListener
         ContainerInteractionTracker.getInstance().reset();
         ActiveContainerProber.getInstance().reset();
         ContainerFilter.resetSessionState();
+        WarehouseShareManager.clearSessionCache();
         WarehouseOverlayRenderer.getInstance().clearTargetHighlights();
 
         if (worldAfter != null)

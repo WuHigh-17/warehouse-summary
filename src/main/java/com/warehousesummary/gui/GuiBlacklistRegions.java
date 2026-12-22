@@ -6,7 +6,6 @@ import net.minecraft.client.gui.screens.Screen;
 
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.GuiListBase;
-import fi.dy.masa.malilib.gui.GuiTextInput;
 import fi.dy.masa.malilib.gui.Message.MessageType;
 import fi.dy.masa.malilib.gui.button.ButtonBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
@@ -123,7 +122,7 @@ public class GuiBlacklistRegions extends GuiListBase<ExclusionBox, WidgetBlackli
         }
 
         String defaultName = StringUtils.translate("warehouse_summary.default_blacklist_name", active.getBlacklistRegions().size() + 1);
-        GuiTextInput dialog = new GuiTextInput(64, "warehouse_summary.gui.title.create_blacklist", defaultName, this,
+        GuiWarehouseTextInput dialog = new GuiWarehouseTextInput(64, "warehouse_summary.gui.title.create_blacklist", defaultName, this,
                 (IStringConsumerFeedback) (name) -> {
                     if (name == null || name.isBlank())
                     {
@@ -148,7 +147,7 @@ public class GuiBlacklistRegions extends GuiListBase<ExclusionBox, WidgetBlackli
     public void openRenameBlacklistDialog(ExclusionBox box)
     {
         WarehouseDataManager manager = WarehouseDataManager.getInstance();
-        GuiTextInput dialog = new GuiTextInput(64, "warehouse_summary.gui.title.rename_blacklist", box.getName(), this,
+        GuiWarehouseTextInput dialog = new GuiWarehouseTextInput(64, "warehouse_summary.gui.title.rename_blacklist", box.getName(), this,
                 (IStringConsumerFeedback) (name) -> {
                     if (name == null || name.isBlank())
                     {

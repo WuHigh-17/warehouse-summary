@@ -44,6 +44,8 @@ public class Configs implements IConfigHandler
         public static final ConfigBoolean    PROBE_REQUIRE_LINE_OF_SIGHT   = new ConfigBoolean("probeRequireLineOfSight", false).apply(GENERIC_KEY);
         public static final ConfigInteger    PROBE_INTERVAL_TICKS          = new ConfigInteger("probeIntervalTicks", 4, 1, 40).apply(GENERIC_KEY);
         public static final ConfigInteger    PROBE_REFRESH_MINUTES         = new ConfigInteger("probeRefreshMinutes", 0, 0, 1440).apply(GENERIC_KEY);
+        public static final ConfigBoolean    SINGLEPLAYER_DIRECT_PROBE     = new ConfigBoolean("singleplayerDirectProbe", true).apply(GENERIC_KEY);
+        public static final ConfigInteger    SINGLEPLAYER_PROBE_INTERVAL_SECONDS = new ConfigInteger("singleplayerProbeIntervalSeconds", 5, 1, 300).apply(GENERIC_KEY);
         public static final ConfigInteger    HIGHLIGHT_DURATION_SECONDS    = new ConfigInteger("highlightDurationSeconds", 15, 3, 120).apply(GENERIC_KEY);
         public static final ConfigInteger    MAX_SELECTION_AXIS_SIZE       = new ConfigInteger("maxSelectionAxisSize", 128, 16, 512).apply(GENERIC_KEY);
         public static final ConfigBoolean    DEBUG_LOGGING                 = new ConfigBoolean("debugLogging", false).apply(GENERIC_KEY);
@@ -58,6 +60,8 @@ public class Configs implements IConfigHandler
                 PROBE_REQUIRE_LINE_OF_SIGHT,
                 PROBE_INTERVAL_TICKS,
                 PROBE_REFRESH_MINUTES,
+                SINGLEPLAYER_DIRECT_PROBE,
+                SINGLEPLAYER_PROBE_INTERVAL_SECONDS,
                 HIGHLIGHT_DURATION_SECONDS,
                 MAX_SELECTION_AXIS_SIZE,
                 DEBUG_LOGGING
@@ -104,12 +108,14 @@ public class Configs implements IConfigHandler
         public static final ConfigFloat   SELECTION_BOX_LINE_WIDTH          = new ConfigFloat("selectionBoxLineWidth", 1.5f, 0.5f, 5.0f).apply(VISUALS_KEY);
         public static final ConfigFloat   CONTAINER_HIGHLIGHT_LINE_WIDTH    = new ConfigFloat("containerHighlightLineWidth", 2.0f, 0.5f, 5.0f).apply(VISUALS_KEY);
         public static final ConfigBoolean RENDER_HIGHLIGHT_THROUGH_BLOCKS   = new ConfigBoolean("renderHighlightThroughBlocks", true).apply(VISUALS_KEY);
+        public static final ConfigBoolean SUPPRESS_PROBE_CONTAINER_ANIMATION = new ConfigBoolean("suppressProbeContainerAnimation", true).apply(VISUALS_KEY);
 
         public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
                 RENDER_SELECTION_BOX_SIDES,
                 SELECTION_BOX_LINE_WIDTH,
                 CONTAINER_HIGHLIGHT_LINE_WIDTH,
-                RENDER_HIGHLIGHT_THROUGH_BLOCKS
+                RENDER_HIGHLIGHT_THROUGH_BLOCKS,
+                SUPPRESS_PROBE_CONTAINER_ANIMATION
         );
     }
 

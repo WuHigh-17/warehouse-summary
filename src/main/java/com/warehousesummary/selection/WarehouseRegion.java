@@ -101,6 +101,11 @@ public class WarehouseRegion
         return this.blacklistRegions.removeIf(b -> b.getId().equals(blacklistId));
     }
 
+    public void clearBlacklistRegions()
+    {
+        this.blacklistRegions.clear();
+    }
+
     @Nullable
     public ExclusionBox getBlacklistRegionById(@Nullable String blacklistId)
     {

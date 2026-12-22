@@ -6,7 +6,10 @@
     "client": [
         "MixinMultiPlayerGameMode",
         "MixinAbstractContainerScreen",
-        "MixinClientPacketListener"
+        "MixinClientPacketListener",
+        "MixinClientLevel",
+        "MixinChatComponent",
+        "MixinScreen"
     ],
     "injectors": {
         "defaultRequire": 1

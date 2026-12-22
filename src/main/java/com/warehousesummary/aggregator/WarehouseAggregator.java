@@ -32,54 +32,73 @@ public class WarehouseAggregator
 {
     public static WarehouseSummaryResult summarizeActiveWarehouse(Minecraft mc)
     {
+        return summarizeViewingWarehouse(mc);
+    }
+
+    public static WarehouseSummaryResult summarizeViewingWarehouse(Minecraft mc)
+    {
         WarehouseDataManager dataManager = WarehouseDataManager.getInstance();
-        WarehouseRegion region = dataManager.getActiveWarehouse();
+        String viewingDimId = dataManager.getEffectiveViewingDimensionId();
+        boolean isCurrentDim = dataManager.isViewingCurrentDimension();
+        WarehouseRegion region = dataManager.getViewingWarehouse();
         ClientLevel level = mc.level;
 
         if (region == null || !region.isComplete() || level == null)
         {
-            return new WarehouseSummaryResult(region, Collections.emptyList(),
+            return new WarehouseSummaryResult(region, viewingDimId, isCurrentDim, Collections.emptyList(),
                     Collections.emptySet(), Collections.emptySet(), 0, 0L);
         }
 
-        Set<BlockPos> loadedContainers = scanLoadedContainersInRegion(level, region);
-        Map<BlockPos, ContainerSnapshot> allCached = dataManager.getAllCachedSnapshots();
+        Set<BlockPos> loadedContainers;
+        Map<BlockPos, ContainerSnapshot> allCached;
 
-        // Safe cache pruning: only prune when real loaded containers exist in the region (prevents
-        // wiping the cache on relogin/lobby/unloaded chunks) and only within 16 blocks of the player.
-        if (Configs.Generic.AUTO_CLEAN_INVALID_CACHE.getBooleanValue() &&
-            !loadedContainers.isEmpty() &&
-            mc.player != null)
+        if (isCurrentDim)
         {
-            BlockPos playerPos = mc.player.blockPosition();
-            List<BlockPos> stalePositions = new ArrayList<>();
+            loadedContainers = scanLoadedContainersInRegion(level, region);
+            allCached = dataManager.getAllCachedSnapshots();
 
-            for (BlockPos cachedPos : allCached.keySet())
+            // Safe cache pruning: only prune when real loaded containers exist in the region (prevents
+            // wiping the cache on relogin/lobby/unloaded chunks) and only within 16 blocks of the player.
+            if (Configs.Generic.AUTO_CLEAN_INVALID_CACHE.getBooleanValue() &&
+                !loadedContainers.isEmpty() &&
+                mc.player != null)
             {
-                if (!region.contains(cachedPos) || region.isPosBlacklisted(cachedPos))
+                BlockPos playerPos = mc.player.blockPosition();
+                List<BlockPos> stalePositions = new ArrayList<>();
+
+                for (BlockPos cachedPos : allCached.keySet())
                 {
-                    continue;
+                    if (!region.contains(cachedPos) || region.isPosBlacklisted(cachedPos))
+                    {
+                        continue;
+                    }
+
+                    if (playerPos.distSqr(cachedPos) > 16.0 * 16.0)
+                    {
+                        continue;
+                    }
+
+                    int cx = SectionPos.blockToSectionCoord(cachedPos.getX());
+                    int cz = SectionPos.blockToSectionCoord(cachedPos.getZ());
+
+                    if (level.getChunkSource().getChunkNow(cx, cz) != null && !ContainerFilter.isSupportedContainer(level, cachedPos))
+                    {
+                        stalePositions.add(cachedPos);
+                    }
                 }
 
-                if (playerPos.distSqr(cachedPos) > 16.0 * 16.0)
+                if (!stalePositions.isEmpty())
                 {
-                    continue;
-                }
-
-                int cx = SectionPos.blockToSectionCoord(cachedPos.getX());
-                int cz = SectionPos.blockToSectionCoord(cachedPos.getZ());
-
-                if (level.getChunkSource().getChunkNow(cx, cz) != null && !ContainerFilter.isSupportedContainer(level, cachedPos))
-                {
-                    stalePositions.add(cachedPos);
+                    dataManager.removeContainerSnapshots(stalePositions, true);
+                    allCached = dataManager.getAllCachedSnapshots();
                 }
             }
-
-            if (!stalePositions.isEmpty())
-            {
-                dataManager.removeContainerSnapshots(stalePositions, true);
-                allCached = dataManager.getAllCachedSnapshots();
-            }
+        }
+        else
+        {
+            // Cross-dimension preview: summarize from saved snapshots of the target dimension without touching current world
+            loadedContainers = Collections.emptySet();
+            allCached = dataManager.getCachedSnapshotsForDimension(viewingDimId);
         }
 
         Set<BlockPos> unscanned = new LinkedHashSet<>();
@@ -170,7 +189,7 @@ public class WarehouseAggregator
             grandTotal += count;
         }
 
-        return new WarehouseSummaryResult(region, entries, loadedContainers, unscanned, cachedCountInRegion, grandTotal);
+        return new WarehouseSummaryResult(region, viewingDimId, isCurrentDim, entries, loadedContainers, unscanned, cachedCountInRegion, grandTotal);
     }
 
     public static Set<BlockPos> scanLoadedContainersInRegion(ClientLevel level, WarehouseRegion region)

@@ -12,6 +12,8 @@ import com.warehousesummary.selection.WarehouseRegion;
 public class WarehouseSummaryResult
 {
     @Nullable private final WarehouseRegion warehouse;
+    private final String dimensionId;
+    private final boolean currentDimension;
     private final List<WarehouseItemEntry> entries;
     private final Set<BlockPos> loadedContainers;
     private final Set<BlockPos> unscannedContainers;
@@ -19,6 +21,8 @@ public class WarehouseSummaryResult
     private final long totalItemsCount;
 
     public WarehouseSummaryResult(@Nullable WarehouseRegion warehouse,
+                                  String dimensionId,
+                                  boolean currentDimension,
                                   List<WarehouseItemEntry> entries,
                                   Set<BlockPos> loadedContainers,
                                   Set<BlockPos> unscannedContainers,
@@ -26,6 +30,8 @@ public class WarehouseSummaryResult
                                   long totalItemsCount)
     {
         this.warehouse = warehouse;
+        this.dimensionId = dimensionId;
+        this.currentDimension = currentDimension;
         this.entries = Collections.unmodifiableList(entries);
         this.loadedContainers = Collections.unmodifiableSet(loadedContainers);
         this.unscannedContainers = Collections.unmodifiableSet(unscannedContainers);
@@ -37,6 +43,16 @@ public class WarehouseSummaryResult
     public WarehouseRegion getWarehouse()
     {
         return this.warehouse;
+    }
+
+    public String getDimensionId()
+    {
+        return this.dimensionId;
+    }
+
+    public boolean isCurrentDimension()
+    {
+        return this.currentDimension;
     }
 
     public List<WarehouseItemEntry> getEntries()

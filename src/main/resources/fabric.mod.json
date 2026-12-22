@@ -8,6 +8,7 @@
         "wuhai"
     ],
     "license": "LGPL-3.0-only",
+    "icon": "assets/warehouse_summary/icon.png",
     "environment": "client",
     "entrypoints": {
         "main": [

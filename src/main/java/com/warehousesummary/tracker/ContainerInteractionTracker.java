@@ -68,6 +68,7 @@ public class ContainerInteractionTracker
     {
         if (WarehouseDataManager.isTrackableContainer(level, pos))
         {
+            ActiveContainerProber.getInstance().clearSuppressedPos(level, pos);
             this.pendingInteractedPos = pos.immutable();
             this.pendingInteractionTimeMs = System.currentTimeMillis();
             WarehouseSummary.debugLog("Recorded container interaction at {}", this.pendingInteractedPos);

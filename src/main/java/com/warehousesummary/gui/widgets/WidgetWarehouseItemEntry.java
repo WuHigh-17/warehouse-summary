@@ -71,11 +71,15 @@ public class WidgetWarehouseItemEntry extends WidgetListEntrySortable<WarehouseI
             this.header3 = null;
             this.header4 = null;
 
+            boolean canLocate = this.listWidget.getParentGui().getCurrentResult().isCurrentDimension();
             int btnY = y + 1;
             int rowRight = x + width - 2;
             ButtonGeneric locateBtn = new ButtonGeneric(rowRight, btnY, -1, true,
                     StringUtils.translate("warehouse_summary.gui.button.locate_containers"));
-            locateBtn.setHoverStrings(StringUtils.translate("warehouse_summary.gui.hover.locate_containers"));
+            locateBtn.setEnabled(canLocate);
+            locateBtn.setHoverStrings(canLocate
+                    ? StringUtils.translate("warehouse_summary.gui.hover.locate_containers")
+                    : StringUtils.translate("warehouse_summary.gui.hover.locate_other_dimension"));
             this.addButton(locateBtn, new LocateButtonListener(this.entry));
             this.locateButton = locateBtn;
         }

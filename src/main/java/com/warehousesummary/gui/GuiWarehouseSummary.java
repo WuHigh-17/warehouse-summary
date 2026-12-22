@@ -7,6 +7,7 @@ import javax.annotation.Nullable;
 
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 
@@ -14,7 +15,6 @@ import fi.dy.masa.malilib.data.DataDump;
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.GuiListBase;
 import fi.dy.masa.malilib.gui.GuiTextFieldGeneric;
-import fi.dy.masa.malilib.gui.GuiTextInput;
 import fi.dy.masa.malilib.gui.MaLiLibIcons;
 import fi.dy.masa.malilib.gui.Message.MessageType;
 import fi.dy.masa.malilib.gui.button.ButtonBase;
@@ -39,6 +39,7 @@ import com.warehousesummary.gui.widgets.WidgetWarehouseItemEntry;
 import com.warehousesummary.render.WarehouseOverlayRenderer;
 import com.warehousesummary.selection.ExclusionBox;
 import com.warehousesummary.selection.WarehouseRegion;
+import com.warehousesummary.tracker.ActiveContainerProber;
 import com.warehousesummary.tracker.ContainerFilter;
 
 public class GuiWarehouseSummary extends GuiListBase<WarehouseItemEntry, WidgetWarehouseItemEntry, WidgetListWarehouseItems>
@@ -132,13 +133,20 @@ public class GuiWarehouseSummary extends GuiListBase<WarehouseItemEntry, WidgetW
 
     public void refreshSummaryData()
     {
-        this.currentResult = WarehouseAggregator.summarizeActiveWarehouse(this.mc);
+        this.currentResult = WarehouseAggregator.summarizeViewingWarehouse(this.mc);
         WidgetWarehouseItemEntry.updateColumnLayout(this.currentResult.getEntries());
 
-        WarehouseRegion active = this.currentResult.getWarehouse();
-        String warehouseName = active != null
-                ? active.getName()
+        WarehouseRegion viewing = this.currentResult.getWarehouse();
+        String warehouseName = viewing != null
+                ? viewing.getName()
                 : StringUtils.translate("warehouse_summary.gui.label.no_warehouse");
+
+        if (!this.currentResult.isCurrentDimension())
+        {
+            String dimName = WarehouseDataManager.getDimensionDisplayName(this.currentResult.getDimensionId());
+            warehouseName = "[" + dimName + "] " + warehouseName;
+        }
+
         this.title = StringUtils.translate("warehouse_summary.gui.title.warehouse_summary", warehouseName);
     }
 
@@ -166,6 +174,22 @@ public class GuiWarehouseSummary extends GuiListBase<WarehouseItemEntry, WidgetW
         {
             this.mc.textInputManager().startTextInput(this);
         }
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubleClick)
+    {
+        boolean handled = super.mouseClicked(click, doubleClick);
+        this.ensureTextInputStarted();
+        return handled;
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent input)
+    {
+        boolean handled = super.keyPressed(input);
+        this.ensureTextInputStarted();
+        return handled;
     }
 
     @Override
@@ -277,45 +301,77 @@ public class GuiWarehouseSummary extends GuiListBase<WarehouseItemEntry, WidgetW
     private void createToolbarButtons()
     {
         WarehouseDataManager manager = WarehouseDataManager.getInstance();
-        WarehouseRegion active = manager.getActiveWarehouse();
-        ExclusionBox editingBlacklist = manager.getEditingBlacklist();
+        String viewingDimId = manager.getEffectiveViewingDimensionId();
+        boolean isCurrentDim = manager.isViewingCurrentDimension();
+        WarehouseRegion viewing = manager.getViewingWarehouse();
+        int dimWarehouseCount = manager.getWarehousesForDimension(viewingDimId).size();
+        ExclusionBox editingBlacklist = isCurrentDim ? manager.getEditingBlacklist() : null;
 
         int x = 10;
         int y = 22;
 
-        // Row 1: Warehouse selector, New, Rename, Delete, Blacklist Regions
-        String switchLabel = active != null
-                ? StringUtils.translate("warehouse_summary.gui.button.switch_warehouse", active.getName(), manager.getWarehouses().size())
-                : StringUtils.translate("warehouse_summary.gui.button.no_warehouse");
+        // Row 1: Warehouse selector (opens dimension-separated list), New, Rename, Delete, Blacklist Regions
+        String switchLabel;
+
+        if (viewing != null)
+        {
+            if (isCurrentDim)
+            {
+                switchLabel = StringUtils.translate("warehouse_summary.gui.button.switch_warehouse",
+                        viewing.getName(), dimWarehouseCount);
+            }
+            else
+            {
+                String dimName = WarehouseDataManager.getDimensionDisplayName(viewingDimId);
+                switchLabel = StringUtils.translate("warehouse_summary.gui.button.switch_warehouse_other_dim",
+                        GuiBase.TXT_GOLD + dimName + GuiBase.TXT_RST, viewing.getName(), dimWarehouseCount);
+            }
+        }
+        else if (!isCurrentDim)
+        {
+            String dimName = WarehouseDataManager.getDimensionDisplayName(viewingDimId);
+            switchLabel = StringUtils.translate("warehouse_summary.gui.button.no_warehouse_other_dim",
+                    GuiBase.TXT_GOLD + dimName + GuiBase.TXT_RST);
+        }
+        else
+        {
+            switchLabel = StringUtils.translate("warehouse_summary.gui.button.no_warehouse");
+        }
+
         ButtonGeneric switchBtn = new ButtonGeneric(x, y, -1, 20, switchLabel);
-        switchBtn.setHoverStrings(buildRegionHoverInfo(active));
-        this.addButton(switchBtn, new ActionListener(ActionType.SWITCH_WAREHOUSE));
+        switchBtn.setHoverStrings(buildRegionHoverInfo(viewing, viewingDimId, isCurrentDim));
+        this.addButton(switchBtn, new ActionListener(ActionType.OPEN_WAREHOUSE_LIST));
         x += switchBtn.getWidth() + 2;
 
         ButtonGeneric newBtn = new ButtonGeneric(x, y, -1, 20, StringUtils.translate("warehouse_summary.gui.button.new_warehouse"));
-        newBtn.setHoverStrings(StringUtils.translate("warehouse_summary.gui.hover.new_warehouse"));
+        newBtn.setEnabled(isCurrentDim);
+        newBtn.setHoverStrings(isCurrentDim
+                ? StringUtils.translate("warehouse_summary.gui.hover.new_warehouse")
+                : StringUtils.translate("warehouse_summary.gui.hover.other_dim_readonly"));
         this.addButton(newBtn, new ActionListener(ActionType.NEW_WAREHOUSE));
         x += newBtn.getWidth() + 2;
 
         ButtonGeneric renameBtn = new ButtonGeneric(x, y, -1, 20, StringUtils.translate("warehouse_summary.gui.button.rename_warehouse"));
-        renameBtn.setEnabled(active != null);
+        renameBtn.setEnabled(viewing != null);
         renameBtn.setHoverStrings(StringUtils.translate("warehouse_summary.gui.hover.rename_warehouse"));
         this.addButton(renameBtn, new ActionListener(ActionType.RENAME_WAREHOUSE));
         x += renameBtn.getWidth() + 2;
 
         ButtonGeneric deleteBtn = new ButtonGeneric(x, y, -1, 20, StringUtils.translate("warehouse_summary.gui.button.delete_warehouse"));
-        deleteBtn.setEnabled(active != null);
+        deleteBtn.setEnabled(viewing != null);
         deleteBtn.setHoverStrings(StringUtils.translate("warehouse_summary.gui.hover.delete_warehouse"));
         this.addButton(deleteBtn, new ActionListener(ActionType.DELETE_WAREHOUSE));
         x += deleteBtn.getWidth() + 2;
 
-        int blacklistCount = active != null ? active.getBlacklistRegions().size() : 0;
+        int blacklistCount = viewing != null ? viewing.getBlacklistRegions().size() : 0;
         String blacklistLabel = editingBlacklist != null
                 ? GuiBase.TXT_RED + StringUtils.translate("warehouse_summary.gui.button.blacklist_editing", editingBlacklist.getName()) + GuiBase.TXT_RST
                 : StringUtils.translate("warehouse_summary.gui.button.blacklist_regions", blacklistCount);
         ButtonGeneric blacklistBtn = new ButtonGeneric(x, y, -1, 20, blacklistLabel);
-        blacklistBtn.setEnabled(active != null);
-        blacklistBtn.setHoverStrings(StringUtils.translate("warehouse_summary.gui.hover.blacklist_regions"));
+        blacklistBtn.setEnabled(isCurrentDim && viewing != null);
+        blacklistBtn.setHoverStrings(isCurrentDim
+                ? StringUtils.translate("warehouse_summary.gui.hover.blacklist_regions")
+                : StringUtils.translate("warehouse_summary.gui.hover.other_dim_readonly"));
         this.addButton(blacklistBtn, new ActionListener(ActionType.OPEN_BLACKLISTS));
 
         // Row 2: Unscanned Highlight, Auto Probe, Refresh, Clear Highlights, Clear Cache, Export
@@ -346,8 +402,10 @@ public class GuiWarehouseSummary extends GuiListBase<WarehouseItemEntry, WidgetW
         x += clearHighlightBtn.getWidth() + 2;
 
         ButtonGeneric clearCacheBtn = new ButtonGeneric(x, y, -1, 18, StringUtils.translate("warehouse_summary.gui.button.clear_cache"));
-        clearCacheBtn.setEnabled(active != null && active.isComplete());
-        clearCacheBtn.setHoverStrings(StringUtils.translate("warehouse_summary.gui.hover.clear_cache"));
+        clearCacheBtn.setEnabled(isCurrentDim && viewing != null && viewing.isComplete());
+        clearCacheBtn.setHoverStrings(isCurrentDim
+                ? StringUtils.translate("warehouse_summary.gui.hover.clear_cache")
+                : StringUtils.translate("warehouse_summary.gui.hover.other_dim_readonly"));
         this.addButton(clearCacheBtn, new ActionListener(ActionType.CLEAR_CACHE));
         x += clearCacheBtn.getWidth() + 2;
 
@@ -361,12 +419,14 @@ public class GuiWarehouseSummary extends GuiListBase<WarehouseItemEntry, WidgetW
         this.addButton(configBtn, new ActionListener(ActionType.OPEN_CONFIGS));
     }
 
-    private static String buildRegionHoverInfo(@Nullable WarehouseRegion region)
+    private static String buildRegionHoverInfo(@Nullable WarehouseRegion region, String dimId, boolean isCurrentDim)
     {
+        String dimName = WarehouseDataManager.getDimensionDisplayName(dimId);
+
         if (region == null)
         {
-            return StringUtils.translate("warehouse_summary.gui.hover.no_region_hint",
-                    Configs.Generic.TOOL_ITEM.getStringValue());
+            return StringUtils.translate("warehouse_summary.gui.hover.open_warehouse_list_empty",
+                    dimName, Configs.Generic.TOOL_ITEM.getStringValue());
         }
 
         BlockPos c1 = region.getCorner1();
@@ -377,10 +437,10 @@ public class GuiWarehouseSummary extends GuiListBase<WarehouseItemEntry, WidgetW
         if (region.isComplete())
         {
             return StringUtils.translate("warehouse_summary.gui.hover.region_details",
-                    s1, s2, region.getSizeX(), region.getSizeY(), region.getSizeZ(), region.getVolume());
+                    dimName, s1, s2, region.getSizeX(), region.getSizeY(), region.getSizeZ(), region.getVolume());
         }
 
-        return StringUtils.translate("warehouse_summary.gui.hover.region_incomplete", s1, s2);
+        return StringUtils.translate("warehouse_summary.gui.hover.region_incomplete", dimName, s1, s2);
     }
 
     @Override
@@ -399,6 +459,35 @@ public class GuiWarehouseSummary extends GuiListBase<WarehouseItemEntry, WidgetW
             String hint = GuiBase.TXT_GOLD + StringUtils.translate("warehouse_summary.gui.label.setup_hint",
                     Configs.Generic.TOOL_ITEM.getStringValue()) + GuiBase.TXT_RST;
             this.drawString(ctx, hint, 12, footerY, 0xFFFFFFFF);
+        }
+        else if (!this.currentResult.isCurrentDimension())
+        {
+            String dimName = WarehouseDataManager.getDimensionDisplayName(this.currentResult.getDimensionId());
+            int cachedCount = this.currentResult.getCachedContainersInRegion();
+            int typesCount = this.currentResult.getEntries().size();
+            long totalPieces = this.currentResult.getTotalItemsCount();
+            String summaryLine;
+
+            if (!this.searchText.trim().isEmpty() && this.getListWidget() != null)
+            {
+                int matchedCount = this.getListWidget().getFilteredEntryCount();
+                summaryLine = StringUtils.translate("warehouse_summary.gui.label.footer_stats_other_dim_filtered",
+                        GuiBase.TXT_GOLD + dimName + GuiBase.TXT_RST,
+                        cachedCount,
+                        matchedCount,
+                        typesCount,
+                        String.format("%,d", totalPieces));
+            }
+            else
+            {
+                summaryLine = StringUtils.translate("warehouse_summary.gui.label.footer_stats_other_dim",
+                        GuiBase.TXT_GOLD + dimName + GuiBase.TXT_RST,
+                        cachedCount,
+                        typesCount,
+                        String.format("%,d", totalPieces));
+            }
+
+            this.drawString(ctx, summaryLine, 12, footerY, 0xFFE0E0E0);
         }
         else
         {
@@ -439,7 +528,7 @@ public class GuiWarehouseSummary extends GuiListBase<WarehouseItemEntry, WidgetW
         WarehouseDataManager manager = WarehouseDataManager.getInstance();
         String defaultName = StringUtils.translate("warehouse_summary.default_warehouse_name", manager.getWarehouses().size() + 1);
 
-        GuiTextInput dialog = new GuiTextInput(64, "warehouse_summary.gui.title.create_warehouse", defaultName, this,
+        GuiWarehouseTextInput dialog = new GuiWarehouseTextInput(64, "warehouse_summary.gui.title.create_warehouse", defaultName, this,
                 (IStringConsumerFeedback) (name) -> {
                     if (name == null || name.isBlank())
                     {
@@ -457,14 +546,15 @@ public class GuiWarehouseSummary extends GuiListBase<WarehouseItemEntry, WidgetW
     private void openRenameWarehouseDialog()
     {
         WarehouseDataManager manager = WarehouseDataManager.getInstance();
-        WarehouseRegion active = manager.getActiveWarehouse();
+        String viewingDimId = manager.getEffectiveViewingDimensionId();
+        WarehouseRegion viewing = manager.getViewingWarehouse();
 
-        if (active == null)
+        if (viewing == null)
         {
             return;
         }
 
-        GuiTextInput dialog = new GuiTextInput(64, "warehouse_summary.gui.title.rename_warehouse", active.getName(), this,
+        GuiWarehouseTextInput dialog = new GuiWarehouseTextInput(64, "warehouse_summary.gui.title.rename_warehouse", viewing.getName(), this,
                 (IStringConsumerFeedback) (name) -> {
                     if (name == null || name.isBlank())
                     {
@@ -472,7 +562,7 @@ public class GuiWarehouseSummary extends GuiListBase<WarehouseItemEntry, WidgetW
                         return false;
                     }
 
-                    if (manager.renameActiveWarehouse(name))
+                    if (manager.renameWarehouseInDimension(viewingDimId, viewing.getId(), name))
                     {
                         InfoUtils.showGuiOrInGameMessage(MessageType.SUCCESS, "warehouse_summary.message.warehouse_renamed", name.trim());
                         return true;
@@ -531,7 +621,7 @@ public class GuiWarehouseSummary extends GuiListBase<WarehouseItemEntry, WidgetW
 
     private enum ActionType
     {
-        SWITCH_WAREHOUSE,
+        OPEN_WAREHOUSE_LIST,
         NEW_WAREHOUSE,
         RENAME_WAREHOUSE,
         DELETE_WAREHOUSE,
@@ -562,17 +652,8 @@ public class GuiWarehouseSummary extends GuiListBase<WarehouseItemEntry, WidgetW
 
             switch (this.type)
             {
-                case SWITCH_WAREHOUSE:
-                    if (manager.getWarehouses().isEmpty())
-                    {
-                        GuiWarehouseSummary.this.openCreateWarehouseDialog();
-                    }
-                    else
-                    {
-                        manager.cycleActiveWarehouse();
-                        WarehouseOverlayRenderer.getInstance().forceRefreshUnscannedCache();
-                        GuiWarehouseSummary.this.initGui();
-                    }
+                case OPEN_WAREHOUSE_LIST:
+                    GuiBase.openGui(new GuiWarehouseList(GuiWarehouseSummary.this));
                     break;
 
                 case NEW_WAREHOUSE:
@@ -589,7 +670,9 @@ public class GuiWarehouseSummary extends GuiListBase<WarehouseItemEntry, WidgetW
                         InfoUtils.showGuiOrInGameMessage(MessageType.WARNING, "warehouse_summary.message.hold_shift_to_confirm");
                         return;
                     }
-                    if (manager.deleteActiveWarehouse())
+                    WarehouseRegion viewing = manager.getViewingWarehouse();
+                    String viewingDim = manager.getEffectiveViewingDimensionId();
+                    if (viewing != null && manager.deleteWarehouseInDimension(viewingDim, viewing.getId()))
                     {
                         InfoUtils.showGuiOrInGameMessage(MessageType.INFO, "warehouse_summary.message.warehouse_deleted");
                         GuiWarehouseSummary.this.initGui();
@@ -610,10 +693,15 @@ public class GuiWarehouseSummary extends GuiListBase<WarehouseItemEntry, WidgetW
                 case TOGGLE_AUTO_PROBE:
                     Configs.Toggles.AUTO_PROBE_NEARBY_CONTAINERS.toggleBooleanValue();
                     Configs.saveToFile();
+                    if (Configs.Toggles.AUTO_PROBE_NEARBY_CONTAINERS.getBooleanValue())
+                    {
+                        ActiveContainerProber.getInstance().requestImmediateSingleplayerScan();
+                    }
                     GuiWarehouseSummary.this.initGui();
                     break;
 
                 case REFRESH:
+                    ActiveContainerProber.getInstance().requestImmediateSingleplayerScan();
                     WarehouseOverlayRenderer.getInstance().forceRefreshUnscannedCache();
                     GuiWarehouseSummary.this.initGui();
                     break;
